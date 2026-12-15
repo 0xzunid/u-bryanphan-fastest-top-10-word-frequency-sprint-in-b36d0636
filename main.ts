@@ -137,9 +137,20 @@ for (let u = 0; u < usedN; u++) {
   if (tc.length === 10 && cnt < tc[9]) continue;
   const st = slots[k + 1];
   const len = slots[k + 2];
-  const w = buf.toString('latin1', st, st + len);
-  if (tc.length === 10 && cnt === tc[9] && w > tw[9]) continue;
-  consider(w, cnt);
+  if (tc.length === 10 && cnt === tc[9]) {
+    // Tie at 10th place: compare raw bytes against the incumbent before
+    // decoding, so an all-tied field costs no string allocation per word.
+    const w9 = tw[9];
+    const m = len < w9.length ? len : w9.length;
+    let cmp = 0;
+    for (let j = 0; j < m; j++) {
+      const d = buf[st + j] - w9.charCodeAt(j);
+      if (d) { cmp = d; break; }
+    }
+    if (!cmp) cmp = len - w9.length;
+    if (cmp > 0) continue;
+  }
+  consider(buf.toString('latin1', st, st + len), cnt);
 }
 for (let pk = 0; pk < 19683; pk++) {
   const cnt = direct[pk];
